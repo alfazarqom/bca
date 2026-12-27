@@ -1,0 +1,23 @@
+{
+  "source_bank": "BCA",
+  "source_name": "Budi Santoso",
+  "source_account": "•••• •••• 1234",
+  "destination_bank": "BRI",
+  "destination_name": "Siti Rahmawati",
+  "destination_account": "•••• •••• •••• 5678",
+  "amount": 1500000,
+  "reference": "REF202612270837001",
+  "date": "27 Des 2026, 08:37 WIB",
+  "status": "PENDING",
+  "verified": false,
+  "order_number": "INV-20261227-0089",
+  "order_date": "27 Des 2026, 08:37 WIB",
+  "total_amount": 1500000,
+  "deadline_timestamp": null,
+  "deadline_label": "27 Des 2026, 10:37 WIB",
+  "bank_name": "Bank Rakyat Indonesia (BRI)",
+  "bank_code": "BRI",
+  "account_number": "001201004567532",
+  "account_holder": "PT Demo Mandiri Nusantara",
+  "status_payment": "WAITING_PAYMENT"
+}
