@@ -48,5 +48,71 @@
       "title": "Konfirmasi Akhir",
       "desc": "Menunggu hasil akhir transaksi."
     }
-  ]
+  ],
+  "payment": {
+    "orderNumber": null,
+    "orderDate": null,
+    "amount": null,
+    "expiresAt": null,
+    "status": "WAITING_PAYMENT",
+    "destinationAccount": {
+      "bankName": null,
+      "bankLogo": null,
+      "accountNumber": null,
+      "accountHolder": null
+    },
+    "transferInstructions": {
+      "mobileBanking": [
+        "Buka aplikasi mobile banking bank Anda.",
+        "Pilih menu Transfer dan pilih transfer ke bank tujuan.",
+        "Masukkan nomor rekening tujuan dan periksa nama penerima.",
+        "Masukkan nominal transfer sesuai jumlah yang tertera.",
+        "Periksa kembali detail transfer, lalu selesaikan transaksi.",
+        "Simpan bukti transfer."
+      ],
+      "internetBanking": [
+        "Buka situs resmi internet banking bank Anda.",
+        "Login, lalu pilih menu Transfer.",
+        "Tambahkan atau pilih rekening tujuan yang benar.",
+        "Masukkan nominal transfer sesuai jumlah yang tertera.",
+        "Periksa nama penerima dan detail transaksi sebelum konfirmasi.",
+        "Simpan bukti transfer."
+      ],
+      "atm": [
+        "Datangi ATM bank Anda dan masukkan kartu serta PIN.",
+        "Pilih menu Transfer, lalu pilih bank tujuan.",
+        "Masukkan nomor rekening tujuan.",
+        "Pastikan nama penerima yang tampil sudah benar.",
+        "Masukkan nominal transfer dan ikuti instruksi pada layar.",
+        "Simpan struk sebagai bukti transfer."
+      ]
+    },
+    "statusRules": {
+      "WAITING_PAYMENT": {
+        "label": "Menunggu Pembayaran",
+        "bg": "bg-warning-bg",
+        "text": "text-warning"
+      },
+      "WAITING_VERIFICATION": {
+        "label": "Menunggu Verifikasi",
+        "bg": "bg-primary-light",
+        "text": "text-primary"
+      },
+      "SUCCESS": {
+        "label": "Pembayaran Berhasil",
+        "bg": "bg-success-bg",
+        "text": "text-success"
+      },
+      "REJECTED": {
+        "label": "Pembayaran Ditolak",
+        "bg": "bg-danger-bg",
+        "text": "text-danger"
+      },
+      "EXPIRED": {
+        "label": "Pembayaran Kedaluwarsa",
+        "bg": "bg-slate-100",
+        "text": "text-slate-700"
+      }
+    }
+  }
 }
