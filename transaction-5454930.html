@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no" />
+  <title>Banking Mobile - Detail Transaksi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            primary: {
+              DEFAULT: '#0066AE',
+              dark: '#003D79',
+              light: '#E6F2FA',
+            },
+            background: '#EEF4F9',
+            surface: '#FFFFFF',
+            border: '#D6E4F0',
+            text: {
+              primary: '#0F2A4A',
+              secondary: '#526B8A',
+            },
+            background: '#F3F6FA',
+            surface: '#FFFFFF',
+            border: '#E2E8F0',
+            text: {
+              primary: '#172B4D',
+              secondary: '#64748B',
+            },
+            success: {
+              DEFAULT: '#16834A',
+              bg: '#E8F7EE',
+            },
+            warning: {
+              DEFAULT: '#A66A00',
+              bg: '#FFF4DB',
+            },
+            danger: {
+              DEFAULT: '#C93636',
+              bg: '#FDECEC',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #DCE7F3;
+      color: #0F2A4A;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: pan-x pan-y;
+    }
+    .app-shell {
+      max-width: 500px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-color: #EEF4F9;
+      position: relative;
+    }
+    .bottom-sheet-panel {
+      transform: translateY(100%);
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .bottom-sheet-open .bottom-sheet-panel {
+      transform: translateY(0);
+    }
+    /* ... existing code ... -->
+  </style>
+</head>
+<body>
+  <div class="app-shell" role="application" aria-label="Banking Mobile">
+    <!-- Header -->
+    <header class="sticky top-0 z-20 bg-gradient-to-r from-[#003D79] to-[#0066AE] text-white h-[60px] px-4 flex items-center justify-between shadow-sm">
+      <button id="btn-back" type="button" class="min-touch -ml-2 flex items-center justify-center rounded-full text-white hover:bg-white/15 active:scale-95 transition" aria-label="Kembali">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/>
+        </svg>
+      </button>
+      <h1 id="header-title" class="text-[18px] font-semibold text-white tracking-tight">Detail Transaksi</h1>
+      <button id="btn-demo-info" type="button" class="min-touch -mr-2 flex items-center justify-center rounded-full text-white hover:bg-white/15 active:scale-95 transition" aria-label="Informasi Aplikasi">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z"/>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main id="main-content" class="flex-1 p-4 pb-28 space-y-4 overflow-y-auto">
+      <!-- Dynamic Route Views injected here -->
+    </main>
+
+    <!-- Footer Disclaimer -->
+    <footer class="px-4 py-4 pb-24 text-center border-t border-border bg-surface">
+      <p class="text-[12px] text-text-secondary">
+        Pastikan status transaksi diperiksa melalui kanal resmi bank.
+      </p>
+    </footer>
+
+    <!-- Fixed BottomAction Bar -->
+    <div id="bottom-action-bar" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[500px] z-30 bg-surface/95 backdrop-blur-md border-t border-border px-4 py-3 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
+      <div id="bottom-action-inner" class="flex items-center gap-2.5">
+        <button type="button" onclick="handleContactBank()" class="min-touch h-[48px] flex-1 rounded-[12px] border border-primary bg-surface hover:bg-primary-light text-primary font-semibold text-[14px] px-3 transition active:scale-[0.98]">
+          Hubungi Bank
+        </button>
+        <button type="button" onclick="openBottomSheet()" class="min-touch h-[48px] flex-[1.5] rounded-[12px] bg-gradient-to-r from-[#003D79] to-[#0066AE] hover:opacity-95 text-white font-semibold text-[14px] px-4 shadow-md transition active:scale-[0.98]">
+          Konfirmasi Transaksi
+        </button>
+      </div>
+    </div>
+
+    <!-- BottomSheet Konfirmasi Transaksi -->
+    <div id="bottom-sheet" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/45 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div class="bottom-sheet-panel w-full max-w-[500px] bg-surface rounded-t-[24px] px-5 pt-3 pb-6 shadow-2xl border-t border-border">
+        <!-- Drag Handle -->
+        <div class="w-10 h-1.5 bg-slate-300 rounded-full mx-auto mb-4" aria-hidden="true"></div>
+
+        <div class="flex items-center justify-between mb-3">
+          <h2 id="sheet-title" class="text-[17px] font-bold text-primary-dark">Konfirmasi Status Transaksi</h2>
+          <button type="button" onclick="closeBottomSheet()" class="p-1.5 rounded-full text-text-secondary hover:bg-slate-100 transition" aria-label="Tutup">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+
+        <p class="text-[13px] text-text-secondary leading-relaxed mb-4">
+          Pastikan detail transaksi di bawah ini sudah sesuai sebelum melakukan pemeriksaan status melalui sistem resmi.
+        </p>
+
+        <!-- Ringkasan Transaksi di BottomSheet -->
+        <div class="bg-[#F8FAFC] border border-border rounded-[14px] p-3.5 space-y-2 text-[13px] mb-4">
+          <div class="flex justify-between gap-2">
+            <span class="text-text-secondary">Tujuan</span>
+            <span class="font-semibold text-text-primary text-right" id="sheet-dest">BRI &bull; Siti Rahmawati</span>
+          </div>
+          <div class="flex justify-between gap-2">
+            <span class="text-text-secondary">Nominal</span>
+            <span class="font-bold text-primary-dark text-right" id="sheet-amount">Rp1.500.000</span>
+          </div>
+          <div class="flex justify-between gap-2">
+            <span class="text-text-secondary">Referensi</span>
+            <span class="font-mono text-[12px] text-text-primary text-right" id="sheet-ref">REF202612270837001</span>
+          </div>
+          <div class="flex justify-between gap-2 pt-1.5 border-t border-border">
+            <span class="text-text-secondary">Status Saat Ini</span>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-warning-bg text-warning">Menunggu Konfirmasi</span>
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          <button type="button" onclick="confirmRefreshFromSheet()" class="min-touch h-[50px] w-full rounded-[12px] bg-gradient-to-r from-[#003D79] to-[#0066AE] hover:opacity-95 text-white font-semibold text-[15px] px-4 shadow-md transition active:scale-[0.98]">
+            Periksa Status Sekarang
+          </button>
+          <button type="button" onclick="closeBottomSheet()" class="min-touch h-[46px] w-full rounded-[12px] border border-border bg-surface hover:bg-background text-text-primary font-semibold text-[14px] px-4 transition active:scale-[0.98]">
+            Nanti Saja
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Custom Modal Overlay (Replaces alert/confirm) -->
+    <div id="modal-overlay" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="w-full max-w-[440px] bg-surface rounded-[20px] p-5 shadow-xl border border-border">
+        <div class="flex items-start gap-3">
+          <div id="modal-icon" class="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-primary-light text-primary"></div>
+          <div class="flex-1">
+            <h2 id="modal-title" class="text-[16px] font-semibold text-text-primary"></h2>
+            <p id="modal-body" class="text-[14px] text-text-secondary mt-1 leading-relaxed"></p>
+          </div>
+        </div>
+        <div id="modal-actions" class="mt-5 flex flex-col gap-2"></div>
+      </div>
+    </div>
+
+    <!-- Subtle Toast Notification -->
+    <div id="toast" class="fixed top-[72px] left-1/2 -translate-x-1/2 z-40 hidden bg-primary-dark text-white text-[13px] font-medium px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap" role="status" aria-live="polite"></div>
+  </div>
+
+  <script>
+    // Application State & Mock Data (Matches updated JSON Specification)
+    const appState = {
+      route: 'transaction_pending',
+      transaction: {
+        source_bank: 'BCA',
+        source_name: 'Budi Santoso',
+        source_account: '•••• •••• 1234',
+        destination_bank: 'BRI',
+        destination_name: 'Siti Rahmawati',
+        destination_account: '•••• •••• •••• 5678',
+        amount: 1500000,
+        reference: 'REF202612270837001',
+        date: '27 Des 2026, 08:37 WIB',
+        status: 'PENDING',
+        verified: false,
+      },
+      businessRules: {
+        PENDING: { label: 'Menunggu Konfirmasi', bg: 'bg-warning-bg', text: 'text-warning', allow_retry: false, allow_additional_payment: false },
+        SUCCESS: { label: 'Berhasil', bg: 'bg-success-bg', text: 'text-success', requires_verified_confirmation: true },
+        FAILED: { label: 'Gagal', bg: 'bg-danger-bg', text: 'text-danger', requires_verified_confirmation: true },
+        UNKNOWN: { label: 'Belum Diketahui', bg: 'bg-slate-100', text: 'text-slate-700', requires_manual_verification: true },
+      },
+      isRefreshing: false,
+      lastChecked: null,
+      payment: {
+        order_number: 'INV-20261227-0089',
+        order_date: '27 Des 2026, 08:37 WIB',
+        total_amount: 1500000,
+        deadline_timestamp: Date.now() + 2 * 60 * 60 * 1000, // 2 jam dari sekarang
+        deadline_label: '27 Des 2026, 10:37 WIB',
+        bank_name: 'Bank Rakyat Indonesia (BRI)',
+        bank_code: 'BRI',
+        account_number: '001201004567532',
+        account_holder: 'PT Demo Mandiri Nusantara',
+        method_tab: 'mobile',
+        proof_data_url: null,
+        proof_file_name: '',
+        status: 'WAITING_PAYMENT', // WAITING_PAYMENT | WAITING_VERIFICATION | SUCCESS | REJECTED | EXPIRED
+      },
+      paymentStatusConfig: {
+        WAITING_PAYMENT: { label: 'Menunggu Pembayaran', bg: 'bg-warning-bg', text: 'text-warning', border: 'border-amber-200', desc: 'Segera selesaikan transfer sebelum batas waktu berakhir.' },
+        WAITING_VERIFICATION: { label: 'Menunggu Verifikasi', bg: 'bg-primary-light', text: 'text-primary', border: 'border-blue-200', desc: 'Bukti transfer telah diterima. Tim kami sedang memverifikasi pembayaran Anda.' },
+        SUCCESS: { label: 'Pembayaran Berhasil', bg: 'bg-success-bg', text: 'text-success', border: 'border-green-200', desc: 'Pembayaran Anda telah berhasil dikonfirmasi.' },
+        REJECTED: { label: 'Pembayaran Ditolak', bg: 'bg-danger-bg', text: 'text-danger', border: 'border-red-200', desc: 'Bukti transfer tidak sesuai atau tidak terbaca. Silakan unggah ulang atau hubungi CS.' },
+        EXPIRED: { label: 'Pembayaran Kedaluwarsa', bg: 'bg-slate-100', text: 'text-slate-700', border: 'border-slate-300', desc: 'Batas waktu pembayaran telah berakhir. Silakan buat pesanan baru atau hubungi CS.' },
+      },
+    };
+    let countdownTimerId = null;
+
+    // DOM References
+    const mainContent = document.getElementById('main-content');
+    const headerTitle = document.getElementById('header-title');
+    const bottomSheet = document.getElementById('bottom-sheet');
+    const modalOverlay = document.getElementById('modal-overlay');
+    const modalTitle = document.getElementById('modal-title');
+    const modalBody = document.getElementById('modal-body');
+    const modalIcon = document.getElementById('modal-icon');
+    const modalActions = document.getElementById('modal-actions');
+    const toastEl = document.getElementById('toast');
+    let toastTimer = null;
+
+    function formatRupiah(amount) {
+      if (amount === null || amount === undefined || isNaN(amount)) return 'Belum tersedia';
+      return 'Rp' + Number(amount).toLocaleString('id-ID');
+    }
+
+    function showToast(message) {
+      if (!toastEl) return;
+      toastEl.textContent = message;
+      toastEl.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.add('hidden');
+      }, 2400);
+    }
+
+    function closeModal() {
+      if (!modalOverlay) return;
+      modalOverlay.classList.add('hidden');
+      modalOverlay.classList.remove('flex');
+    }
+
+    function openModal({ title, body, iconType = 'info', buttons = [] }) {
+      if (!modalOverlay) return;
+      modalTitle.textContent = title || '';
+      modalBody.textContent = body || '';
+
+      if (iconType === 'warning') {
+        modalIcon.className = 'w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-warning-bg text-warning';
+        modalIcon.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>`;
+      } else {
+        modalIcon.className = 'w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-primary-light text-primary';
+        modalIcon.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z"/></svg>`;
+      }
+
+      modalActions.innerHTML = '';
+      buttons.forEach((btn) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = btn.label;
+        b.className = btn.primary
+          ? 'min-touch h-[46px] w-full rounded-[12px] bg-gradient-to-r from-[#003D79] to-[#0066AE] hover:opacity-95 text-white font-semibold text-[14px] px-4 transition active:scale-[0.98]'
+          : 'min-touch h-[46px] w-full rounded-[12px] border border-border bg-surface hover:bg-background text-text-primary font-semibold text-[14px] px-4 transition active:scale-[0.98]';
+        b.addEventListener('click', () => {
+          closeModal();
+          if (typeof btn.onClick === 'function') btn.onClick();
+        });
+        modalActions.appendChild(b);
+      });
+
+      modalOverlay.classList.remove('hidden');
+      modalOverlay.classList.add('flex');
+    }
+
+    function openBottomSheet() {
+      if (!bottomSheet) return;
+      const tx = appState.transaction;
+      const destEl = document.getElementById('sheet-dest');
+      const amountEl = document.getElementById('sheet-amount');
+      const refEl = document.getElementById('sheet-ref');
+      if (destEl) destEl.textContent = `${tx.destination_bank} \u2022 ${tx.destination_name}`;
+      if (amountEl) amountEl.textContent = formatRupiah(tx.amount);
+      if (refEl) refEl.textContent = tx.reference || 'Belum tersedia';
+
+      bottomSheet.classList.remove('hidden');
+      bottomSheet.classList.add('flex');
+      requestAnimationFrame(() => {
+        bottomSheet.classList.add('bottom-sheet-open');
+      });
+    }
+
+    function closeBottomSheet() {
+      if (!bottomSheet) return;
+      bottomSheet.classList.remove('bottom-sheet-open');
+      setTimeout(() => {
+        bottomSheet.classList.add('hidden');
+        bottomSheet.classList.remove('flex');
+      }, 260);
+    }
+
+    function handleRefreshStatus() {
+      if (appState.isRefreshing) return;
+      appState.isRefreshing = true;
+      render();
+      setTimeout(() => {
+        appState.isRefreshing = false;
+        const now = new Date();
+        appState.lastChecked = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' WIB';
+        render();
+        openModal({
+          title: 'Status Belum Berubah',
+          body: 'Tidak ada koneksi backend aktif. Status transaksi tetap Menunggu Konfirmasi. Silakan periksa melalui kanal resmi bank.',
+          iconType: 'warning',
+          buttons: [{ label: 'Mengerti', primary: true }],
+        });
+      }, 900);
+    }
+
+    function handleContactBank() {
+      openModal({
+        title: 'Hubungi Bank Resmi',
+        body: 'Silakan hubungi layanan resmi bank pengirim (BCA) atau penerima (BRI) dengan menyertakan nomor referensi transaksi untuk pengecekan lebih lanjut.',
+        iconType: 'info',
+        buttons: [{ label: 'Tutup', primary: true }],
+      });
+    }
+
+    function confirmRefreshFromSheet() {
+      closeBottomSheet();
+      handleRefreshStatus();
+    }
+
+    function copyTextValue(text, successMsg) {
+      if (!text) return;
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg || 'Berhasil disalin');
+      } catch (err) {
+        showToast('Gagal menyalin teks');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function copyReference() {
+      copyTextValue(appState.transaction.reference || '', 'Nomor referensi disalin');
+    }
+
+    function getFormattedCountdown() {
+      const diff = Math.max(0, appState.payment.deadline_timestamp - Date.now());
+      if (diff === 0 && appState.payment.status === 'WAITING_PAYMENT') {
+        appState.payment.status = 'EXPIRED';
+      }
+      const hours = Math.floor(diff / (1000 * 60 * 60));
+      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+      const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+      return [hours, minutes, seconds].map((n) => String(n).padStart(2, '0')).join(':');
+    }
+
+    function startPaymentCountdown() {
+      if (countdownTimerId) clearInterval(countdownTimerId);
+      countdownTimerId = setInterval(() => {
+        if (appState.route !== 'payment_confirmation') return;
+        const el = document.getElementById('payment-countdown');
+        if (el) {
+          el.textContent = getFormattedCountdown();
+        }
+        if (appState.payment.status === 'EXPIRED') {
+          clearInterval(countdownTimerId);
+          render();
+        }
+      }, 1000);
+    }
+
+    function setPaymentMethodTab(tab) {
+      appState.payment.method_tab = tab;
+      render();
+    }
+
+    function handleProofUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        showToast('Pilih file gambar (JPG/PNG)');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        appState.payment.proof_data_url = e.target.result;
+        appState.payment.proof_file_name = file.name;
+        render();
+        showToast('Bukti transfer berhasil dipilih');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeProofUpload() {
+      appState.payment.proof_data_url = null;
+      appState.payment.proof_file_name = '';
+      render();
+      showToast('Bukti transfer dihapus');
+    }
+
+    function handleConfirmPayment() {
+      if (appState.payment.status === 'EXPIRED') {
+        openModal({
+          title: 'Pembayaran Kedaluwarsa',
+          body: 'Batas waktu pembayaran telah berakhir. Silakan hubungi Customer Service untuk bantuan lebih lanjut.',
+          iconType: 'warning',
+          buttons: [{ label: 'Mengerti', primary: true }],
+        });
+        return;
+      }
+      if (!appState.payment.proof_data_url) {
+        openModal({
+          title: 'Unggah Bukti Transfer',
+          body: 'Silakan unggah foto atau tangkapan layar bukti transfer terlebih dahulu sebelum melakukan konfirmasi pembayaran.',
+          iconType: 'warning',
+          buttons: [{ label: 'Mengerti', primary: true }],
+        });
+        return;
+      }
+      appState.payment.status = 'WAITING_VERIFICATION';
+      render();
+      openModal({
+        title: 'Konfirmasi Diterima',
+        body: 'Status pembayaran diperbarui menjadi Menunggu Verifikasi. Pada aplikasi produksi, status akhir hanya ditentukan oleh verifikasi server resmi bank.',
+        iconType: 'info',
+        buttons: [{ label: 'Tutup', primary: true }],
+      });
+    }
+
+    function handleContactWhatsApp() {
+      openModal({
+        title: 'Customer Service (WhatsApp)',
+        body: `Anda akan diarahkan ke Customer Service WhatsApp resmi untuk menanyakan status pesanan ${appState.payment.order_number}. Pastikan hanya menghubungi nomor resmi.`,
+        iconType: 'info',
+        buttons: [{ label: 'Tutup', primary: true }],
+      });
+    }
+
+    function renderTransactionPendingPage() {
+      headerTitle.textContent = 'Detail Transaksi';
+      const tx = appState.transaction;
+      const rule = appState.businessRules[tx.status] || appState.businessRules.UNKNOWN;
+
+      return `
+        <!-- Unified Receipt-Style Sheet -->
+        <section class="bg-surface rounded-[20px] border border-border overflow-hidden" style="box-shadow: 0 4px 18px rgba(0,61,121,0.08);">
+          <!-- Receipt Header / Status -->
+          <div class="px-5 pt-6 pb-5 text-center bg-gradient-to-b from-[#F0F6FC] to-white">
+            <div class="relative w-14 h-14 mx-auto mb-3 flex items-center justify-center status-pulse">
+              <div class="relative z-10 w-14 h-14 rounded-full bg-warning-bg text-warning flex items-center justify-center border border-amber-200">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2.25m6-2.25a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+              </div>
+            </div>
+            <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold tracking-wide bg-warning-bg text-warning">
+              ${tx.status} &bull; ${rule.label.toUpperCase()}
+            </span>
+            <p class="text-[12px] font-medium text-text-secondary mt-3">Nominal Transfer</p>
+            <h2 class="text-[28px] font-bold text-primary-dark tracking-tight mt-0.5">${formatRupiah(tx.amount)}</h2>
+            <p class="text-[12px] text-text-secondary mt-1">${tx.date || 'Belum tersedia'}</p>
+            ${appState.lastChecked ? `<p class="text-[11px] text-text-secondary mt-2">Terakhir diperiksa: <span class="font-medium text-text-primary">${appState.lastChecked}</span></p>` : ''}
+          </div>
+
+          <!-- Dashed Perforated Divider -->
+          <div class="relative flex items-center px-0" aria-hidden="true">
+            <div class="w-4 h-8 bg-[#EEF4F9] rounded-r-full border-r border-y border-border -ml-px"></div>
+            <div class="flex-1 border-t-2 border-dashed border-[#D6E4F0] mx-2"></div>
+            <div class="w-4 h-8 bg-[#EEF4F9] rounded-l-full border-l border-y border-border -mr-px"></div>
+          </div>
+
+          <!-- Receipt Body: Sender, Receiver, Transaction Details -->
+          <div class="px-5 py-4 space-y-4 text-[14px]">
+            <!-- Pengirim -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-[12px] font-bold uppercase tracking-wider text-primary-dark">Pengirim</h3>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary text-white">${tx.source_bank}</span>
+              </div>
+              <dl class="space-y-1.5">
+                <div class="flex items-center justify-between gap-4">
+                  <dt class="text-text-secondary text-[13px]">Nama</dt>
+                  <dd class="font-semibold text-text-primary text-right">${tx.source_name}</dd>
+                </div>
+                <div class="flex items-center justify-between gap-4">
+                  <dt class="text-text-secondary text-[13px]">No. Rekening</dt>
+                  <dd class="font-mono text-[13px] font-medium text-text-primary text-right">${tx.source_account}</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div class="border-t border-border"></div>
+
+            <!-- Penerima -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-[12px] font-bold uppercase tracking-wider text-primary-dark">Penerima</h3>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary text-white">${tx.destination_bank}</span>
+              </div>
+              <dl class="space-y-1.5">
+                <div class="flex items-center justify-between gap-4">
+                  <dt class="text-text-secondary text-[13px]">Nama</dt>
+                  <dd class="font-semibold text-text-primary text-right">${tx.destination_name}</dd>
+                </div>
+                <div class="flex items-center justify-between gap-4">
+                  <dt class="text-text-secondary text-[13px]">No. Rekening</dt>
+                  <dd class="font-mono text-[13px] font-medium text-text-primary text-right">${tx.destination_account}</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div class="border-t border-dashed border-[#D6E4F0]"></div>
+
+            <!-- Detail Transaksi -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-[12px] font-bold uppercase tracking-wider text-primary-dark">Detail Transaksi</h3>
+                <span class="text-[11px] font-medium text-warning">Belum terverifikasi</span>
+              </div>
+              <dl class="space-y-2">
+                <div class="flex items-center justify-between gap-3">
+                  <dt class="text-text-secondary text-[13px]">Nomor Referensi</dt>
+                  <dd class="flex items-center gap-1.5 font-mono text-[12px] font-medium text-text-primary text-right">
+                    <span>${tx.reference || 'Belum tersedia'}</span>
+                    ${tx.reference ? `
+                    <button type="button" onclick="copyReference()" class="p-1 rounded-md hover:bg-primary-light text-primary transition" aria-label="Salin nomor referensi">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                      </svg>
+                    </button>` : ''}
+                  </dd>
+                </div>
+                <div class="flex items-center justify-between gap-4">
+                  <dt class="text-text-secondary text-[13px]">Jenis Transaksi</dt>
+                  <dd class="font-medium text-text-primary text-right text-[13px]">Transfer Antarbank</dd>
+                </div>
+                <div class="flex items-center justify-between gap-4">
+                  <dt class="text-text-secondary text-[13px]">Status</dt>
+                  <dd>
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${rule.bg} ${rule.text}">
+                      ${rule.label}
+                    </span>
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+
+          <!-- Receipt Footer Note -->
+          <div class="px-5 py-3 bg-[#F8FAFC] border-t border-border text-center">
+            <p class="text-[11px] text-text-secondary leading-relaxed">
+              Ini bukan bukti transaksi resmi. Konfirmasi akhir hanya melalui sistem perbankan resmi.
+            </p>
+          </div>
+        </section>
+
+        <!-- Timeline Card -->
+        <section class="bg-surface rounded-[16px] border border-border p-4" style="box-shadow: 0 2px 12px rgba(15,23,42,0.06);">
+          <h3 class="text-[14px] font-semibold text-text-primary mb-4">Tahapan Transaksi</h3>
+          <ol class="relative border-l-2 border-border ml-3 space-y-5">
+            ${[
+              { title: 'Instruksi Transfer', desc: 'Menunggu verifikasi instruksi transaksi.' },
+              { title: 'Pemrosesan Antarbank', desc: 'Menunggu konfirmasi sistem perbankan.' },
+              { title: 'Konfirmasi Akhir', desc: 'Menunggu hasil akhir transaksi.' },
+            ].map((item) => `
+              <li class="ml-6 relative">
+                <span class="absolute -left-[33px] top-0.5 flex items-center justify-center w-6 h-6 rounded-full bg-warning-bg border-2 border-white ring-1 ring-amber-300 text-warning">
+                  <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                </span>
+                <div class="flex items-center justify-between gap-2">
+                  <h4 class="text-[14px] font-semibold text-text-primary">${item.title}</h4>
+                  <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-warning-bg text-warning">WAITING</span>
+                </div>
+                <p class="text-[13px] text-text-secondary mt-0.5">${item.desc}</p>
+              </li>
+            `).join('')}
+          </ol>
+        </section>
+
+        <!-- Security Notice -->
+        <section class="bg-primary-light border border-blue-200 rounded-[16px] p-4 flex items-start gap-3" role="note">
+          <div class="w-8 h-8 rounded-full bg-white text-primary flex items-center justify-center shrink-0 border border-blue-100 mt-0.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/>
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-[14px] font-semibold text-primary-dark">Informasi Keamanan</h3>
+            <p class="text-[13px] text-text-primary/85 mt-1 leading-relaxed">
+              Jangan melakukan transfer ulang sebelum status transaksi sebelumnya dipastikan. Tidak diperlukan pembayaran tambahan untuk menyelesaikan transaksi.
+            </p>
+          </div>
+        </section>
+
+        <!-- Action Buttons -->
+        <section class="space-y-2.5 pt-1">
+          <button type="button" onclick="navigate('payment_confirmation')" class="min-touch h-[50px] w-full rounded-[12px] bg-primary-light hover:bg-blue-100 text-primary-dark border border-blue-200 font-semibold text-[14px] px-4 flex items-center justify-center gap-2 transition active:scale-[0.98]">
+            <span>Buka Halaman Konfirmasi Transfer</span>
+          </button>
+
+          <button type="button" onclick="handleRefreshStatus()" ${appState.isRefreshing ? 'disabled' : ''} class="min-touch h-[50px] w-full rounded-[12px] bg-gradient-to-r from-[#003D79] to-[#0066AE] hover:opacity-95 disabled:opacity-75 text-white font-semibold text-[15px] px-4 flex items-center justify-center gap-2 shadow-md transition active:scale-[0.98]">
+            <svg class="w-5 h-5 ${appState.isRefreshing ? 'animate-spin-fast' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/>
+            </svg>
+            <span>${appState.isRefreshing ? 'Memeriksa Status...' : 'Periksa Status Transaksi'}</span>
+          </button>
+
+          <button type="button" onclick="handleContactBank()" class="min-touch h-[50px] w-full rounded-[12px] border border-primary bg-surface hover:bg-primary-light text-primary font-semibold text-[15px] px-4 transition active:scale-[0.98]">
+            Hubungi Bank
+          </button>
+        </section>
+      `;
+    }
+
+    function renderPaymentConfirmationPage() {
+      headerTitle.textContent = 'Pembayaran';
+      const p = appState.payment;
+      const st = appState.paymentStatusConfig[p.status] || appState.paymentStatusConfig.WAITING_PAYMENT;
+      const countdownText = getFormattedCountdown();
+
+      const instructions = {
+        mobile: [
+          'Buka aplikasi Mobile Banking Anda dan lakukan login.',
+          'Pilih menu Transfer > Transfer Antarbank (atau ke Sesama Bank).',
+          `Masukkan nomor rekening tujuan: ${p.account_number}.`,
+          `Pastikan nama penerima adalah ${p.account_holder}.`,
+          `Masukkan nominal transfer tepat ${formatRupiah(p.total_amount)}.`,
+          'Periksa kembali rincian transaksi, masukkan PIN, dan simpan bukti transfer.',
+        ],
+        internet: [
+          'Login ke layanan Internet Banking resmi melalui browser Anda.',
+          'Pilih menu Transfer Dana > Tambah Rekening Tujuan Baru.',
+          `Pilih bank tujuan ${p.bank_name} dan ketik nomor rekening ${p.account_number}.`,
+          `Pastikan nama pemilik rekening tampil sebagai ${p.account_holder}.`,
+          `Isi nominal transfer sesuai tagihan (${formatRupiah(p.total_amount)}).`,
+          'Konfirmasi dengan token/OTP resmi dan unduh bukti transaksi.',
+        ],
+        atm: [
+          'Masukkan kartu ATM dan PIN Anda pada mesin ATM terdekat.',
+          'Pilih menu Transaksi Lainnya > Transfer.',
+          'Pilih bank tujuan atau masukkan kode bank tujuan.',
+          `Ketik nomor rekening tujuan ${p.account_number} dan nominal ${formatRupiah(p.total_amount)}.`,
+          `Verifikasi nama penerima (${p.account_holder}) pada layar konfirmasi.`,
+          'Tekan Ya/Benar dan ambil struk sebagai bukti transfer.',
+        ],
+      };
+
+      const statusList = [
+        { key: 'WAITING_PAYMENT', label: 'Menunggu Pembayaran' },
+        { key: 'WAITING_VERIFICATION', label: 'Menunggu Verifikasi' },
+        { key: 'SUCCESS', label: 'Pembayaran Berhasil' },
+        { key: 'REJECTED', label: 'Pembayaran Ditolak' },
+        { key: 'EXPIRED', label: 'Pembayaran Kedaluwarsa' },
+      ];
+
+      return `
+        <!-- Status Pembayaran & Countdown -->
+        <section class="bg-surface rounded-[18px] border border-border p-4 shadow-sm">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-text-secondary">Status Pembayaran</p>
+              <span class="inline-flex items-center mt-1.5 px-3 py-1 rounded-full text-[12px] font-bold border ${st.bg} ${st.text} ${st.border}">
+                ${st.label}
+              </span>
+            </div>
+            <div class="text-right">
+              <p class="text-[11px] font-medium text-text-secondary">Countdown</p>
+              <p id="payment-countdown" class="font-mono text-[18px] font-bold text-primary-dark tracking-tight mt-0.5">${countdownText}</p>
+            </div>
+          </div>
+          <p class="text-[13px] text-text-secondary mt-3 leading-relaxed">${st.desc}</p>
+          <div class="mt-3 pt-3 border-t border-border flex items-center justify-between text-[12px]">
+            <span class="text-text-secondary">Batas Waktu Pembayaran</span>
+            <span class="font-semibold text-text-primary">${p.deadline_label}</span>
+          </div>
+        </section>
+
+        <!-- Detail Pesanan -->
+        <section class="bg-surface rounded-[16px] border border-border p-4 shadow-sm">
+          <h3 class="text-[14px] font-semibold text-primary-dark mb-3">Detail Pesanan</h3>
+          <dl class="space-y-2 text-[13px]">
+            <div class="flex items-center justify-between gap-3">
+              <dt class="text-text-secondary">Nomor Pesanan</dt>
+              <dd class="font-mono font-semibold text-text-primary">${p.order_number}</dd>
+            </div>
+            <div class="flex items-center justify-between gap-3">
+              <dt class="text-text-secondary">Tanggal Pesanan</dt>
+              <dd class="font-medium text-text-primary">${p.order_date}</dd>
+            </div>
+            <div class="flex items-center justify-between gap-3 pt-2 border-t border-border">
+              <dt class="text-text-secondary font-medium">Total Pembayaran</dt>
+              <dd class="font-bold text-[15px] text-primary-dark">${formatRupiah(p.total_amount)}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <!-- Rekening Tujuan -->
+        <section class="bg-surface rounded-[16px] border border-border p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-[14px] font-semibold text-primary-dark">Rekening Tujuan</h3>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary text-white text-[11px] font-bold">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15"/>
+              </svg>
+              ${p.bank_code}
+            </span>
+          </div>
+          <p class="text-[13px] font-medium text-text-primary">${p.bank_name}</p>
+
+          <!-- Nomor Rekening -->
+          <div class="bg-[#F8FAFC] border border-border rounded-[12px] p-3 flex items-center justify-between gap-2">
+            <div>
+              <p class="text-[11px] text-text-secondary">Nomor Rekening</p>
+              <p class="font-mono text-[16px] font-bold text-text-primary tracking-wide mt-0.5">${p.account_number}</p>
+            </div>
+            <button type="button" onclick="copyTextValue('${p.account_number}', 'Nomor rekening disalin')" class="min-touch px-3 h-[38px] rounded-[10px] bg-primary-light hover:bg-blue-100 text-primary text-[12px] font-semibold transition active:scale-95">
+              Salin
+            </button>
+          </div>
+
+          <!-- Nama Pemilik Rekening -->
+          <div class="bg-[#F8FAFC] border border-border rounded-[12px] p-3 flex items-center justify-between gap-2">
+            <div>
+              <p class="text-[11px] text-text-secondary">Nama Pemilik Rekening</p>
+              <p class="text-[14px] font-semibold text-text-primary mt-0.5">${p.account_holder}</p>
+            </div>
+            <button type="button" onclick="copyTextValue('${p.account_holder}', 'Nama pemilik rekening disalin')" class="min-touch px-3 h-[38px] rounded-[10px] bg-primary-light hover:bg-blue-100 text-primary text-[12px] font-semibold transition active:scale-95">
+              Salin
+            </button>
+          </div>
+
+          <!-- Jumlah Transfer -->
+          <div class="bg-gradient-to-r from-[#E6F2FA] to-[#F0F7FD] border border-blue-200 rounded-[12px] p-3.5 flex items-center justify-between gap-2">
+            <div>
+              <p class="text-[11px] font-medium text-primary-dark">Jumlah Transfer (IDR)</p>
+              <p class="text-[20px] font-bold text-primary-dark mt-0.5">${formatRupiah(p.total_amount)}</p>
+            </div>
+            <button type="button" onclick="copyTextValue('${p.total_amount}', 'Nominal transfer disalin')" class="min-touch px-3.5 h-[40px] rounded-[10px] bg-primary hover:bg-primary-dark text-white text-[12px] font-semibold shadow-sm transition active:scale-95">
+              Salin Nominal
+            </button>
+          </div>
+        </section>
+
+        <!-- Cara Transfer -->
+        <section class="bg-surface rounded-[16px] border border-border p-4 shadow-sm">
+          <h3 class="text-[14px] font-semibold text-primary-dark mb-3">Cara Transfer</h3>
+          <div class="grid grid-cols-3 gap-1.5 bg-[#EEF4F9] p-1 rounded-[12px] mb-3">
+            ${[
+              { id: 'mobile', label: 'Mobile Banking' },
+              { id: 'internet', label: 'Internet Banking' },
+              { id: 'atm', label: 'ATM' },
+            ].map((tab) => `
+              <button type="button" onclick="setPaymentMethodTab('${tab.id}')" class="py-2 px-1 rounded-[9px] text-[11px] font-semibold transition ${p.method_tab === tab.id ? 'bg-surface text-primary shadow-sm' : 'text-text-secondary hover:text-text-primary'}">
+                ${tab.label}
+              </button>
+            `).join('')}
+          </div>
+          <ol class="space-y-2 text-[13px] text-text-primary list-decimal list-inside leading-relaxed">
+            ${instructions[p.method_tab].map((step) => `<li>${step}</li>`).join('')}
+          </ol>
+        </section>
+
+        <!-- Informasi Penting -->
+        <section class="bg-warning-bg/70 border border-amber-200 rounded-[16px] p-4">
+          <h3 class="text-[14px] font-semibold text-warning mb-2">Informasi Penting</h3>
+          <ul class="space-y-1.5 text-[13px] text-text-primary/90 list-disc list-inside">
+            <li>Pastikan nomor rekening benar.</li>
+            <li>Pastikan nama penerima benar.</li>
+            <li>Transfer sesuai nominal.</li>
+            <li>Simpan bukti transfer.</li>
+          </ul>
+        </section>
+
+        <!-- Bukti Transfer -->
+        <section class="bg-surface rounded-[16px] border border-border p-4 shadow-sm">
+          <h3 class="text-[14px] font-semibold text-primary-dark mb-1">Bukti Transfer</h3>
+          <p class="text-[12px] text-text-secondary mb-3">Unggah foto struk atau tangkapan layar transfer Anda (JPG/PNG).</p>
+
+          <input id="proof-file-input" type="file" accept="image/*" class="hidden" onchange="handleProofUpload(event)" />
+
+          ${p.proof_data_url ? `
+            <div class="border border-border rounded-[12px] overflow-hidden bg-[#F8FAFC]">
+              <img src="${p.proof_data_url}" alt="Preview bukti transfer" class="w-full max-h-[260px] object-contain bg-slate-100" />
+              <div class="p-3 border-t border-border flex items-center justify-between gap-2">
+                <span class="text-[12px] text-text-secondary truncate flex-1">${p.proof_file_name}</span>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="document.getElementById('proof-file-input').click()" class="px-3 py-1.5 rounded-[8px] border border-primary text-primary text-[12px] font-semibold hover:bg-primary-light transition">
+                    Ganti
+                  </button>
+                  <button type="button" onclick="removeProofUpload()" class="px-3 py-1.5 rounded-[8px] border border-danger text-danger text-[12px] font-semibold hover:bg-danger-bg transition">
+                    Hapus
+                  </button>
+                </div>
+              </div>
+            </div>
+          ` : `
+            <button type="button" onclick="document.getElementById('proof-file-input').click()" class="w-full border-2 border-dashed border-primary/40 hover:border-primary bg-primary-light/50 rounded-[14px] py-6 px-4 flex flex-col items-center justify-center text-center transition active:scale-[0.99]">
+              <div class="w-10 h-10 rounded-full bg-white text-primary flex items-center justify-center shadow-sm mb-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
+                </svg>
+              </div>
+              <span class="text-[14px] font-semibold text-primary-dark">Upload Bukti Transfer</span>
+              <span class="text-[11px] text-text-secondary mt-0.5">Ketuk untuk memilih gambar dari perangkat</span>
+            </button>
+          `}
+        </section>
+
+        <!-- Ringkasan Status Akhir -->
+        <section class="bg-surface rounded-[16px] border border-border p-4 shadow-sm">
+          <h3 class="text-[13px] font-semibold text-text-primary mb-2.5">Status Akhir Pembayaran</h3>
+          <div class="flex flex-wrap gap-2">
+            ${statusList.map((item) => {
+              const isActive = p.status === item.key;
+              const cfg = appState.paymentStatusConfig[item.key];
+              return `<span class="text-[11px] font-semibold px-2.5 py-1 rounded-full border ${isActive ? `${cfg.bg} ${cfg.text} ${cfg.border} ring-1 ring-current` : 'bg-slate-50 text-slate-400 border-slate-200'}">${item.label}</span>`;
+            }).join('')}
+          </div>
+        </section>
+
+        <!-- Tombol Aksi -->
+        <section class="space-y-2.5 pt-1">
+          <button type="button" onclick="handleConfirmPayment()" class="min-touch h-[50px] w-full rounded-[12px] bg-gradient-to-r from-[#003D79] to-[#0066AE] hover:opacity-95 text-white font-semibold text-[15px] px-4 shadow-md transition active:scale-[0.98]">
+            Konfirmasi Pembayaran
+          </button>
+          <button type="button" onclick="handleContactWhatsApp()" class="min-touch h-[50px] w-full rounded-[12px] border border-[#16834A] bg-[#E8F7EE] hover:bg-[#d8f1e2] text-[#16834A] font-semibold text-[14px] px-4 flex items-center justify-center gap-2 transition active:scale-[0.98]">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.76c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.076-4.076a1.526 1.526 0 011.037-.443 48.282 48.282 0 005.68-.494c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z"/>
+            </svg>
+            <span>Hubungi Customer Service (WhatsApp)</span>
+          </button>
+        </section>
+      `;
+    }
+
+    function navigate(routeId) {
+      appState.route = routeId;
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const isActive =
+          btn.dataset.route === routeId ||
+          (routeId === 'transaction_pending' && btn.dataset.route === 'transactions');
+        btn.classList.toggle('text-primary', isActive);
+        btn.classList.toggle('text-text-secondary', !isActive);
+        btn.querySelector('span').classList.toggle('font-semibold', isActive);
+        btn.querySelector('span').classList.toggle('font-medium', !isActive);
+      });
+      render();
+    }
+
+    function render() {
+      const bottomBar = document.getElementById('bottom-action-bar');
+      if (appState.route === 'transaction_pending') {
+        mainContent.innerHTML = renderTransactionPendingPage();
+        if (bottomBar) bottomBar.classList.remove('hidden');
+      } else if (appState.route === 'payment_confirmation') {
+        mainContent.innerHTML = renderPaymentConfirmationPage();
+        if (bottomBar) bottomBar.classList.add('hidden');
+        startPaymentCountdown();
+      } else {
+        mainContent.innerHTML = renderPlaceholderRoute(appState.route);
+        if (bottomBar) bottomBar.classList.add('hidden');
+      }
+    }
+
+    // Event bindings
+    document.getElementById('btn-back').addEventListener('click', () => {
+      if (appState.route === 'payment_confirmation') {
+        navigate('transaction_pending');
+        return;
+      }
+      openModal({
+        title: 'Kembali',
+        body: 'Ini adalah halaman tunggal (single page) detail status transaksi.',
+        iconType: 'info',
+        buttons: [{ label: 'Tutup', primary: true }],
+      });
+    });
+
+    document.getElementById('btn-demo-info').addEventListener('click', () => {
+      openModal({
+        title: 'Informasi Aplikasi',
+        body: 'Aplikasi ini tidak memiliki koneksi backend aktif dan tidak menampilkan bukti transfer atau konfirmasi bank palsu. Pastikan status transaksi diperiksa melalui kanal resmi bank.',
+        iconType: 'info',
+        buttons: [{ label: 'Mengerti', primary: true }],
+      });
+    });
+
+    // Blokir semua jenis zoom (pinch, double-tap, wheel, keyboard shortcut)
+    document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+    document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
+    document.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false });
+
+    document.addEventListener('touchmove', (e) => {
+      if (e.touches.length > 1) e.preventDefault();
+    }, { passive: false });
+
+    let lastTouchEnd = 0;
+    document.addEventListener('touchend', (e) => {
+      const now = Date.now();
+      if (now - lastTouchEnd <= 300) {
+        e.preventDefault();
+      }
+      lastTouchEnd = now;
+    }, { passive: false });
+
+    document.addEventListener('wheel', (e) => {
+      if (e.ctrlKey || e.metaKey) e.preventDefault();
+    }, { passive: false });
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && (e.key === '+' || e.key === '-' || e.key === '=' || e.key === '0')) {
+        e.preventDefault();
+      }
+    });
+
+    // Initial Render
+    render();
+  </script>
+</body>
+</html>
