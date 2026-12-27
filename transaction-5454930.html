@@ -194,24 +194,25 @@
       route: 'transaction_pending',
       transaction: {},
       businessRules: {
-        PENDING: { label: 'Menunggu Konfirmasi', bg: 'bg-warning-bg', text: 'text-warning', allow_retry: false, allow_additional_payment: false },
-        SUCCESS: { label: 'Berhasil', bg: 'bg-success-bg', text: 'text-success', requires_verified_confirmation: true },
-        FAILED: { label: 'Gagal', bg: 'bg-danger-bg', text: 'text-danger', requires_verified_confirmation: true },
-        UNKNOWN: { label: 'Belum Diketahui', bg: 'bg-slate-100', text: 'text-slate-700', requires_manual_verification: true },
+        PENDING: { label: 'Dalam Proses', bg: 'bg-warning-bg', text: 'text-warning' },
+        SUCCESS: { label: 'Berhasil', bg: 'bg-success-bg', text: 'text-success' },
+        FAILED: { label: 'Gagal', bg: 'bg-danger-bg', text: 'text-danger' },
+        UNKNOWN: { label: 'Status Tidak Diketahui', bg: 'bg-slate-100', text: 'text-slate-700' },
       },
       isRefreshing: false,
       lastChecked: null,
       payment: {
         method_tab: 'mobile',
-        proof_data_url: null,
-        proof_file_name: '',
+        status: 'UNKNOWN',
+        deadline_timestamp: null,
       },
       paymentStatusConfig: {
         WAITING_PAYMENT: { label: 'Menunggu Pembayaran', bg: 'bg-warning-bg', text: 'text-warning', border: 'border-amber-200', desc: 'Segera selesaikan transfer sebelum batas waktu berakhir.' },
-        WAITING_VERIFICATION: { label: 'Menunggu Verifikasi', bg: 'bg-primary-light', text: 'text-primary', border: 'border-blue-200', desc: 'Bukti transfer telah diterima. Tim kami sedang memverifikasi pembayaran Anda.' },
+        WAITING_VERIFICATION: { label: 'Menunggu Verifikasi', bg: 'bg-primary-light', text: 'text-primary', border: 'border-blue-200', desc: 'Pembayaran sedang menunggu proses verifikasi.' },
         SUCCESS: { label: 'Pembayaran Berhasil', bg: 'bg-success-bg', text: 'text-success', border: 'border-green-200', desc: 'Pembayaran Anda telah berhasil dikonfirmasi.' },
-        REJECTED: { label: 'Pembayaran Ditolak', bg: 'bg-danger-bg', text: 'text-danger', border: 'border-red-200', desc: 'Bukti transfer tidak sesuai atau tidak terbaca. Silakan unggah ulang atau hubungi CS.' },
-        EXPIRED: { label: 'Pembayaran Kedaluwarsa', bg: 'bg-slate-100', text: 'text-slate-700', border: 'border-slate-300', desc: 'Batas waktu pembayaran telah berakhir. Silakan buat pesanan baru atau hubungi CS.' },
+        REJECTED: { label: 'Pembayaran Ditolak', bg: 'bg-danger-bg', text: 'text-danger', border: 'border-red-200', desc: 'Pembayaran ditolak. Silakan hubungi layanan bantuan jika memerlukan informasi lebih lanjut.' },
+        EXPIRED: { label: 'Pembayaran Kedaluwarsa', bg: 'bg-slate-100', text: 'text-slate-700', border: 'border-slate-300', desc: 'Batas waktu pembayaran telah berakhir.' },
+        UNKNOWN: { label: 'Status Tidak Diketahui', bg: 'bg-slate-100', text: 'text-slate-700', border: 'border-slate-300', desc: 'Status pembayaran belum tersedia.' },
       },
     };
     const TRANSACTION_API = 'https://mvwflakurihhakdrlteg.supabase.co/functions/v1/bca-transactions-crud';
@@ -227,7 +228,7 @@
         amount: data.amount,
         reference: data.reference,
         date: data.date,
-        status: data.status,
+        status: data.status || 'UNKNOWN',
         verified: data.verified,
       };
 
@@ -236,16 +237,19 @@
         order_number: data.order_number,
         order_date: data.order_date,
         total_amount: data.total_amount,
-        deadline_timestamp: data.deadline_timestamp
-          ? Number(data.deadline_timestamp)
-          : (appState.payment.deadline_timestamp || Date.now() + 2 * 60 * 60 * 1000),
+        deadline_timestamp: data.deadline_timestamp === null || data.deadline_timestamp === undefined || data.deadline_timestamp === ''
+          ? null
+          : Number(data.deadline_timestamp),
         deadline_label: data.deadline_label,
         bank_name: data.bank_name,
         bank_code: data.bank_code,
         account_number: data.account_number,
         account_holder: data.account_holder,
-        status: data.status_payment,
+        status: data.status_payment || 'UNKNOWN',
       };
+    }
+
+    async function fetchTransactionByReference      };
     }
 
     async function fetchTransactionByReference() {
@@ -284,7 +288,7 @@
         render();
         openModal({
           title: 'Konfirmasi Transfer',
-          body: 'Buka halaman konfirmasi transfer untuk melihat detail pembayaran dan mengirim bukti transfer.',
+          body: 'Buka halaman pembayaran untuk melihat detail rekening, nominal, dan batas waktu pembayaran.',
           iconType: 'info',
           buttons: [
             {
@@ -376,6 +380,12 @@
       if (destEl) destEl.textContent = `${tx.destination_bank} \u2022 ${tx.destination_name}`;
       if (amountEl) amountEl.textContent = formatRupiah(tx.amount);
       if (refEl) refEl.textContent = tx.reference || 'Belum tersedia';
+      const statusEl = bottomSheet.querySelector('.bg-warning-bg.text-warning');
+      if (statusEl) {
+        const statusRule = appState.businessRules[tx.status] || appState.businessRules.UNKNOWN;
+        statusEl.textContent = statusRule.label;
+        statusEl.className = `text-[11px] font-semibold px-2 py-0.5 rounded-full ${statusRule.bg} ${statusRule.text}`;
+      }
 
       bottomSheet.classList.remove('hidden');
       bottomSheet.classList.add('flex');
@@ -430,7 +440,7 @@
     function handleContactBank() {
       openModal({
         title: 'Hubungi Bank Resmi',
-        body: 'Silakan hubungi layanan resmi bank pengirim (BCA) atau penerima (BRI) dengan menyertakan nomor referensi transaksi untuk pengecekan lebih lanjut.',
+        body: 'Silakan gunakan nomor layanan resmi bank pengirim atau penerima yang tercantum pada kanal resmi bank. Nomor kontak tidak tersedia pada data transaksi ini.',
         iconType: 'info',
         buttons: [{ label: 'Tutup', primary: true }],
       });
@@ -462,11 +472,17 @@
       copyTextValue(appState.transaction.reference || '', 'Nomor referensi disalin');
     }
 
+    function getEffectivePaymentStatus() {
+      const status = appState.payment.status || 'UNKNOWN';
+      const deadline = appState.payment.deadline_timestamp;
+      if (status === 'WAITING_PAYMENT' && deadline !== null && Number.isFinite(deadline) && deadline <= Date.now()) return 'EXPIRED';
+      return status;
+    }
+
     function getFormattedCountdown() {
-      const diff = Math.max(0, appState.payment.deadline_timestamp - Date.now());
-      if (diff === 0 && appState.payment.status === 'WAITING_PAYMENT') {
-        appState.payment.status = 'EXPIRED';
-      }
+      const deadline = appState.payment.deadline_timestamp;
+      if (deadline === null || !Number.isFinite(deadline)) return '--:--:--';
+      const diff = Math.max(0, deadline - Date.now());
       const hours = Math.floor(diff / (1000 * 60 * 60));
       const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
       const seconds = Math.floor((diff % (1000 * 60)) / 1000);
@@ -475,14 +491,16 @@
 
     function startPaymentCountdown() {
       if (countdownTimerId) clearInterval(countdownTimerId);
+      countdownTimerId = null;
+      const deadline = appState.payment.deadline_timestamp;
+      if (deadline === null || !Number.isFinite(deadline) || getEffectivePaymentStatus() !== 'WAITING_PAYMENT') return;
       countdownTimerId = setInterval(() => {
         if (appState.route !== 'payment_confirmation') return;
         const el = document.getElementById('payment-countdown');
-        if (el) {
-          el.textContent = getFormattedCountdown();
-        }
-        if (appState.payment.status === 'EXPIRED') {
+        if (el) el.textContent = getFormattedCountdown();
+        if (getEffectivePaymentStatus() === 'EXPIRED') {
           clearInterval(countdownTimerId);
+          countdownTimerId = null;
           render();
         }
       }, 1000);
@@ -493,63 +511,10 @@
       render();
     }
 
-    function handleProofUpload(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-      if (!file.type.startsWith('image/')) {
-        showToast('Pilih file gambar (JPG/PNG)');
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        appState.payment.proof_data_url = e.target.result;
-        appState.payment.proof_file_name = file.name;
-        render();
-        showToast('Bukti transfer berhasil dipilih');
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function removeProofUpload() {
-      appState.payment.proof_data_url = null;
-      appState.payment.proof_file_name = '';
-      render();
-      showToast('Bukti transfer dihapus');
-    }
-
-    function handleConfirmPayment() {
-      if (appState.payment.status === 'EXPIRED') {
-        openModal({
-          title: 'Pembayaran Kedaluwarsa',
-          body: 'Batas waktu pembayaran telah berakhir. Silakan hubungi Customer Service untuk bantuan lebih lanjut.',
-          iconType: 'warning',
-          buttons: [{ label: 'Mengerti', primary: true }],
-        });
-        return;
-      }
-      if (!appState.payment.proof_data_url) {
-        openModal({
-          title: 'Unggah Bukti Transfer',
-          body: 'Silakan unggah foto atau tangkapan layar bukti transfer terlebih dahulu sebelum melakukan konfirmasi pembayaran.',
-          iconType: 'warning',
-          buttons: [{ label: 'Mengerti', primary: true }],
-        });
-        return;
-      }
-      appState.payment.status = 'WAITING_VERIFICATION';
-      render();
-      openModal({
-        title: 'Konfirmasi Diterima',
-        body: 'Status pembayaran diperbarui menjadi Menunggu Verifikasi. Pada aplikasi produksi, status akhir hanya ditentukan oleh verifikasi server resmi bank.',
-        iconType: 'info',
-        buttons: [{ label: 'Tutup', primary: true }],
-      });
-    }
-
     function handleContactWhatsApp() {
       openModal({
         title: 'Customer Service (WhatsApp)',
-        body: `Anda akan diarahkan ke Customer Service WhatsApp resmi untuk menanyakan status pesanan ${appState.payment.order_number}. Pastikan hanya menghubungi nomor resmi.`,
+        body: 'Nomor WhatsApp Customer Service belum tersedia pada data transaksi ini. Silakan gunakan kanal kontak resmi yang tercantum pada layanan terkait.',
         iconType: 'info',
         buttons: [{ label: 'Tutup', primary: true }],
       });
@@ -559,6 +524,12 @@
       headerTitle.textContent = 'Detail Transaksi';
       const tx = appState.transaction;
       const rule = appState.businessRules[tx.status] || appState.businessRules.UNKNOWN;
+      const verifiedLabel = tx.verified === true ? 'Terverifikasi' : 'Belum terverifikasi';
+      const timeline = [
+        { title: 'Instruksi Transfer', state: tx.status === 'UNKNOWN' ? 'Belum diketahui' : 'Tercatat' },
+        { title: 'Pemrosesan Antarbank', state: tx.status === 'PENDING' ? 'Dalam proses' : tx.status === 'SUCCESS' ? 'Selesai' : tx.status === 'FAILED' ? 'Gagal' : 'Belum diketahui' },
+        { title: 'Konfirmasi Akhir', state: tx.status === 'SUCCESS' ? 'Berhasil' : tx.status === 'FAILED' ? 'Gagal' : tx.status === 'PENDING' ? 'Menunggu' : 'Belum diketahui' },
+      ];
 
       return `
         <!-- Unified Receipt-Style Sheet -->
@@ -566,13 +537,13 @@
           <!-- Receipt Header / Status -->
           <div class="px-5 pt-6 pb-5 text-center bg-gradient-to-b from-[#F0F6FC] to-white">
             <div class="relative w-14 h-14 mx-auto mb-3 flex items-center justify-center status-pulse">
-              <div class="relative z-10 w-14 h-14 rounded-full bg-warning-bg text-warning flex items-center justify-center border border-amber-200">
+              <div class="relative z-10 w-14 h-14 rounded-full ${rule.bg} ${rule.text} flex items-center justify-center border border-current/20">
                 <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2.25m6-2.25a9 9 0 11-18 0 9 9 0 0118 0z"/>
                 </svg>
               </div>
             </div>
-            <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold tracking-wide bg-warning-bg text-warning">
+            <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold tracking-wide ${rule.bg} ${rule.text}">
               ${tx.status} &bull; ${rule.label.toUpperCase()}
             </span>
             <p class="text-[12px] font-medium text-text-secondary mt-3">Nominal Transfer</p>
@@ -634,7 +605,7 @@
             <div>
               <div class="flex items-center justify-between mb-2">
                 <h3 class="text-[12px] font-bold uppercase tracking-wider text-primary-dark">Detail Transaksi</h3>
-                <span class="text-[11px] font-medium text-warning">Belum terverifikasi</span>
+                <span class="text-[11px] font-medium ${tx.verified === true ? 'text-success' : 'text-warning'}">${verifiedLabel}</span>
               </div>
               <dl class="space-y-2">
                 <div class="flex items-center justify-between gap-3">
@@ -677,22 +648,19 @@
         <section class="bg-surface rounded-[16px] border border-border p-4" style="box-shadow: 0 2px 12px rgba(15,23,42,0.06);">
           <h3 class="text-[14px] font-semibold text-text-primary mb-4">Tahapan Transaksi</h3>
           <ol class="relative border-l-2 border-border ml-3 space-y-5">
-            ${[
-              { title: 'Instruksi Transfer', desc: 'Menunggu verifikasi instruksi transaksi.' },
-              { title: 'Pemrosesan Antarbank', desc: 'Menunggu konfirmasi sistem perbankan.' },
-              { title: 'Konfirmasi Akhir', desc: 'Menunggu hasil akhir transaksi.' },
-            ].map((item) => `
+            ${timeline.map((item) => `
               <li class="ml-6 relative">
-                <span class="absolute -left-[33px] top-0.5 flex items-center justify-center w-6 h-6 rounded-full bg-warning-bg border-2 border-white ring-1 ring-amber-300 text-warning">
-                  <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                <span class="absolute -left-[33px] top-0.5 flex items-center justify-center w-6 h-6 rounded-full ${tx.status === 'SUCCESS' ? 'bg-success-bg text-success ring-1 ring-green-300' : tx.status === 'FAILED' ? 'bg-danger-bg text-danger ring-1 ring-red-300' : 'bg-warning-bg text-warning ring-1 ring-amber-300'} border-2 border-white">
+                  <span class="w-2 h-2 rounded-full ${tx.status === 'SUCCESS' ? 'bg-green-500' : tx.status === 'FAILED' ? 'bg-red-500' : 'bg-amber-500'}"></span>
                 </span>
                 <div class="flex items-center justify-between gap-2">
                   <h4 class="text-[14px] font-semibold text-text-primary">${item.title}</h4>
-                  <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-warning-bg text-warning">WAITING</span>
+                  <span class="text-[11px] font-medium px-2 py-0.5 rounded-full ${tx.status === 'SUCCESS' ? 'bg-success-bg text-success' : tx.status === 'FAILED' ? 'bg-danger-bg text-danger' : 'bg-warning-bg text-warning'}">${item.state}</span>
                 </div>
-                <p class="text-[13px] text-text-secondary mt-0.5">${item.desc}</p>
+                <p class="text-[13px] text-text-secondary mt-0.5">Status mengikuti data transaksi dari server.</p>
               </li>
             `).join('')}
+          </ol>            `).join('')}
           </ol>
         </section>
 
@@ -730,7 +698,8 @@
     function renderPaymentConfirmationPage() {
       headerTitle.textContent = 'Pembayaran';
       const p = appState.payment;
-      const st = appState.paymentStatusConfig[p.status] || appState.paymentStatusConfig.WAITING_PAYMENT;
+      const effectivePaymentStatus = getEffectivePaymentStatus();
+      const st = appState.paymentStatusConfig[effectivePaymentStatus] || appState.paymentStatusConfig.UNKNOWN;
       const countdownText = getFormattedCountdown();
 
       const instructions = {
@@ -740,7 +709,7 @@
           `Masukkan nomor rekening tujuan: ${p.account_number}.`,
           `Pastikan nama penerima adalah ${p.account_holder}.`,
           `Masukkan nominal transfer tepat ${formatRupiah(p.total_amount)}.`,
-          'Periksa kembali rincian transaksi, masukkan PIN, dan simpan bukti transfer.',
+          'Periksa kembali rincian transaksi dan masukkan PIN Anda.',
         ],
         internet: [
           'Login ke layanan Internet Banking resmi melalui browser Anda.',
@@ -748,7 +717,7 @@
           `Pilih bank tujuan ${p.bank_name} dan ketik nomor rekening ${p.account_number}.`,
           `Pastikan nama pemilik rekening tampil sebagai ${p.account_holder}.`,
           `Isi nominal transfer sesuai tagihan (${formatRupiah(p.total_amount)}).`,
-          'Konfirmasi dengan token/OTP resmi dan unduh bukti transaksi.',
+          'Konfirmasi dengan token/OTP resmi.',
         ],
         atm: [
           'Masukkan kartu ATM dan PIN Anda pada mesin ATM terdekat.',
@@ -756,7 +725,7 @@
           'Pilih bank tujuan atau masukkan kode bank tujuan.',
           `Ketik nomor rekening tujuan ${p.account_number} dan nominal ${formatRupiah(p.total_amount)}.`,
           `Verifikasi nama penerima (${p.account_holder}) pada layar konfirmasi.`,
-          'Tekan Ya/Benar dan ambil struk sebagai bukti transfer.',
+          'Tekan Ya/Benar untuk menyelesaikan transfer.',
         ],
       };
 
@@ -786,7 +755,7 @@
           <p class="text-[13px] text-text-secondary mt-3 leading-relaxed">${st.desc}</p>
           <div class="mt-3 pt-3 border-t border-border flex items-center justify-between text-[12px]">
             <span class="text-text-secondary">Batas Waktu Pembayaran</span>
-            <span class="font-semibold text-text-primary">${p.deadline_label}</span>
+            <span class="font-semibold text-text-primary">${p.deadline_timestamp === null ? 'Batas waktu belum tersedia' : (p.deadline_label || 'Sesuai waktu yang tercatat')}</span>
           </div>
         </section>
 
@@ -882,51 +851,16 @@
             <li>Pastikan nomor rekening benar.</li>
             <li>Pastikan nama penerima benar.</li>
             <li>Transfer sesuai nominal.</li>
-            <li>Simpan bukti transfer.</li>
+            <li>Simpan bukti transaksi untuk arsip pribadi.</li>
           </ul>
         </section>
 
-        <!-- Bukti Transfer -->
-        <section class="bg-surface rounded-[16px] border border-border p-4 shadow-sm">
-          <h3 class="text-[14px] font-semibold text-primary-dark mb-1">Bukti Transfer</h3>
-          <p class="text-[12px] text-text-secondary mb-3">Unggah foto struk atau tangkapan layar transfer Anda (JPG/PNG).</p>
-
-          <input id="proof-file-input" type="file" accept="image/*" class="hidden" onchange="handleProofUpload(event)" />
-
-          ${p.proof_data_url ? `
-            <div class="border border-border rounded-[12px] overflow-hidden bg-[#F8FAFC]">
-              <img src="${p.proof_data_url}" alt="Preview bukti transfer" class="w-full max-h-[260px] object-contain bg-slate-100" />
-              <div class="p-3 border-t border-border flex items-center justify-between gap-2">
-                <span class="text-[12px] text-text-secondary truncate flex-1">${p.proof_file_name}</span>
-                <div class="flex items-center gap-2">
-                  <button type="button" onclick="document.getElementById('proof-file-input').click()" class="px-3 py-1.5 rounded-[8px] border border-primary text-primary text-[12px] font-semibold hover:bg-primary-light transition">
-                    Ganti
-                  </button>
-                  <button type="button" onclick="removeProofUpload()" class="px-3 py-1.5 rounded-[8px] border border-danger text-danger text-[12px] font-semibold hover:bg-danger-bg transition">
-                    Hapus
-                  </button>
-                </div>
-              </div>
-            </div>
-          ` : `
-            <button type="button" onclick="document.getElementById('proof-file-input').click()" class="w-full border-2 border-dashed border-primary/40 hover:border-primary bg-primary-light/50 rounded-[14px] py-6 px-4 flex flex-col items-center justify-center text-center transition active:scale-[0.99]">
-              <div class="w-10 h-10 rounded-full bg-white text-primary flex items-center justify-center shadow-sm mb-2">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
-                </svg>
-              </div>
-              <span class="text-[14px] font-semibold text-primary-dark">Upload Bukti Transfer</span>
-              <span class="text-[11px] text-text-secondary mt-0.5">Ketuk untuk memilih gambar dari perangkat</span>
-            </button>
-          `}
-        </section>
-
-        <!-- Ringkasan Status Akhir -->
+        <!-- Ringkasan Status Akhir -->        <!-- Ringkasan Status Akhir -->
         <section class="bg-surface rounded-[16px] border border-border p-4 shadow-sm">
           <h3 class="text-[13px] font-semibold text-text-primary mb-2.5">Status Akhir Pembayaran</h3>
           <div class="flex flex-wrap gap-2">
             ${statusList.map((item) => {
-              const isActive = p.status === item.key;
+              const isActive = effectivePaymentStatus === item.key;
               const cfg = appState.paymentStatusConfig[item.key];
               return `<span class="text-[11px] font-semibold px-2.5 py-1 rounded-full border ${isActive ? `${cfg.bg} ${cfg.text} ${cfg.border} ring-1 ring-current` : 'bg-slate-50 text-slate-400 border-slate-200'}">${item.label}</span>`;
             }).join('')}
@@ -935,10 +869,7 @@
 
         <!-- Tombol Aksi -->
         <section class="space-y-2.5 pt-1">
-          <button type="button" onclick="handleConfirmPayment()" class="min-touch h-[50px] w-full rounded-[12px] bg-gradient-to-r from-[#003D79] to-[#0066AE] hover:opacity-95 text-white font-semibold text-[15px] px-4 shadow-md transition active:scale-[0.98]">
-            Konfirmasi Pembayaran
-          </button>
-          <button type="button" onclick="handleContactWhatsApp()" class="min-touch h-[50px] w-full rounded-[12px] border border-[#16834A] bg-[#E8F7EE] hover:bg-[#d8f1e2] text-[#16834A] font-semibold text-[14px] px-4 flex items-center justify-center gap-2 transition active:scale-[0.98]">
+          <button type="button" onclick="handleContactWhatsApp()"          <button type="button" onclick="handleContactWhatsApp()" class="min-touch h-[50px] w-full rounded-[12px] border border-[#16834A] bg-[#E8F7EE] hover:bg-[#d8f1e2] text-[#16834A] font-semibold text-[14px] px-4 flex items-center justify-center gap-2 transition active:scale-[0.98]">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.76c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.076-4.076a1.526 1.526 0 011.037-.443 48.282 48.282 0 005.68-.494c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z"/>
             </svg>
