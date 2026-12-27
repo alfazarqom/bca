@@ -192,19 +192,7 @@
     // Application State & Mock Data (Matches updated JSON Specification)
     const appState = {
       route: 'transaction_pending',
-      transaction: {
-        source_bank: 'BCA',
-        source_name: 'Budi Santoso',
-        source_account: '•••• •••• 1234',
-        destination_bank: 'BRI',
-        destination_name: 'Siti Rahmawati',
-        destination_account: '•••• •••• •••• 5678',
-        amount: 1500000,
-        reference: 'REF202612270837001',
-        date: '27 Des 2026, 08:37 WIB',
-        status: 'PENDING',
-        verified: false,
-      },
+      transaction: {},
       businessRules: {
         PENDING: { label: 'Menunggu Konfirmasi', bg: 'bg-warning-bg', text: 'text-warning', allow_retry: false, allow_additional_payment: false },
         SUCCESS: { label: 'Berhasil', bg: 'bg-success-bg', text: 'text-success', requires_verified_confirmation: true },
@@ -214,19 +202,9 @@
       isRefreshing: false,
       lastChecked: null,
       payment: {
-        order_number: 'INV-20261227-0089',
-        order_date: '27 Des 2026, 08:37 WIB',
-        total_amount: 1500000,
-        deadline_timestamp: Date.now() + 2 * 60 * 60 * 1000, // 2 jam dari sekarang
-        deadline_label: '27 Des 2026, 10:37 WIB',
-        bank_name: 'Bank Rakyat Indonesia (BRI)',
-        bank_code: 'BRI',
-        account_number: '001201004567532',
-        account_holder: 'PT Demo Mandiri Nusantara',
         method_tab: 'mobile',
         proof_data_url: null,
         proof_file_name: '',
-        status: 'WAITING_PAYMENT', // WAITING_PAYMENT | WAITING_VERIFICATION | SUCCESS | REJECTED | EXPIRED
       },
       paymentStatusConfig: {
         WAITING_PAYMENT: { label: 'Menunggu Pembayaran', bg: 'bg-warning-bg', text: 'text-warning', border: 'border-amber-200', desc: 'Segera selesaikan transfer sebelum batas waktu berakhir.' },
@@ -236,6 +214,66 @@
         EXPIRED: { label: 'Pembayaran Kedaluwarsa', bg: 'bg-slate-100', text: 'text-slate-700', border: 'border-slate-300', desc: 'Batas waktu pembayaran telah berakhir. Silakan buat pesanan baru atau hubungi CS.' },
       },
     };
+    async function initializeApp() {
+      try {
+        const response = await fetch('./transaction-5454930.json');
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const data = await response.json();
+
+        appState.transaction = {
+          source_bank: data.source_bank,
+          source_name: data.source_name,
+          source_account: data.source_account,
+          destination_bank: data.destination_bank,
+          destination_name: data.destination_name,
+          destination_account: data.destination_account,
+          amount: data.amount,
+          reference: data.reference,
+          date: data.date,
+          status: data.status,
+          verified: data.verified,
+        };
+        appState.payment = {
+          order_number: data.order_number,
+          order_date: data.order_date,
+          total_amount: data.total_amount,
+          deadline_timestamp: data.deadline_timestamp || (Date.now() + 2 * 60 * 60 * 1000),
+          deadline_label: data.deadline_label,
+          bank_name: data.bank_name,
+          bank_code: data.bank_code,
+          account_number: data.account_number,
+          account_holder: data.account_holder,
+          method_tab: 'mobile',
+          proof_data_url: null,
+          proof_file_name: '',
+          status: data.status_payment,
+        };
+
+        render();
+        openModal({
+          title: 'Konfirmasi Transfer',
+          body: 'Buka halaman konfirmasi transfer untuk melihat detail pembayaran dan mengirim bukti transfer.',
+          iconType: 'info',
+          buttons: [
+            {
+              label: 'Buka Halaman Konfirmasi Transfer',
+              primary: true,
+              onClick: () => navigate('payment_confirmation'),
+            },
+            { label: 'Tutup', primary: false },
+          ],
+        });
+      } catch (error) {
+        mainContent.innerHTML = `
+          <section class="bg-white border border-red-200 rounded-[16px] p-4 text-center">
+            <h2 class="font-semibold text-red-700">Data Transaksi Tidak Dapat Dimuat</h2>
+            <p class="text-[13px] text-slate-600 mt-2">Periksa koneksi Anda dan coba muat ulang halaman.</p>
+            <button type="button" onclick="initializeApp()" class="mt-4 px-4 py-2 rounded-[10px] bg-primary text-white font-semibold">Coba Lagi</button>
+          </section>
+        `;
+      }
+    }
+
     let countdownTimerId = null;
 
     // DOM References
@@ -948,21 +986,8 @@
       }
     });
 
-    // Initial Render
-    render();
-    openModal({
-      title: 'Konfirmasi Transfer',
-      body: 'Buka halaman konfirmasi transfer untuk melihat detail pembayaran dan mengirim bukti transfer.',
-      iconType: 'info',
-      buttons: [
-        {
-          label: 'Buka Halaman Konfirmasi Transfer',
-          primary: true,
-          onClick: () => navigate('payment_confirmation'),
-        },
-        { label: 'Tutup', primary: false },
-      ],
-    });
+    // Initial data load from the flat transaction JSON.
+    initializeApp();
   </script>
 </body>
 </html>
