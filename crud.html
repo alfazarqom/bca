@@ -177,11 +177,12 @@ form.addEventListener("submit", async event => {
   save.disabled = true;
   try {
     const payload = readForm();
-    if (editingId) await api("PATCH", editingId, payload);
+    const wasEditing = Boolean(editingId);
+    if (wasEditing) await api("PATCH", editingId, payload);
     else await api("POST", null, payload);
     closeEditor();
-    showNotice(editingId ? "Transaksi berhasil diperbarui." : "Transaksi berhasil ditambahkan.");
     await loadRecords();
+    showNotice(wasEditing ? "Transaksi berhasil diperbarui." : "Transaksi berhasil ditambahkan.");
   } catch (error) {
     showNotice(error.message, true);
   } finally {
