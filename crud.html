@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>BCA — Kelola Transaksi</title>
+  <style>
+    :root{font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#172b4d;background:#f3f6fa}
+    *{box-sizing:border-box}body{margin:0}.app{max-width:980px;margin:auto;min-height:100vh;padding:20px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+    h1{font-size:22px;margin:0}h2{font-size:16px;margin:0 0 14px}
+    .muted{color:#64748b;font-size:13px}.panel{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:16px;margin-bottom:16px;box-shadow:0 2px 8px #0f172a08}
+    .toolbar{display:flex;gap:8px;flex-wrap:wrap}.btn{border:0;border-radius:10px;padding:10px 14px;font-weight:650;font-size:13px;cursor:pointer;min-height:40px}
+    .primary{background:#0066ae;color:#fff}.secondary{background:#e6f2fa;color:#00558f}.danger{background:#fdecec;color:#b42318}.ghost{background:#f1f5f9;color:#334155}
+    .table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid #edf1f5}th{color:#64748b;font-weight:650}
+    .actions{display:flex;gap:6px}.actions .btn{padding:7px 10px;min-height:34px}
+    .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:6px}.field label{font-size:12px;font-weight:650;color:#52647c}
+    input,select{width:100%;height:42px;border:1px solid #d7e0ea;border-radius:9px;padding:0 11px;background:#fff;color:#172b4d;font:inherit;font-size:13px}
+    input:focus{outline:2px solid #b8dcf4;border-color:#0066ae}.check{display:flex;align-items:center;gap:9px;min-height:42px}.check input{width:18px;height:18px}
+    .form-actions{display:flex;gap:8px;margin-top:16px}.status{padding:10px 12px;border-radius:10px;background:#eff6ff;color:#1d4e89;font-size:13px;margin-bottom:14px}
+    .status.error{background:#fef2f2;color:#b42318}.empty{text-align:center;padding:28px;color:#64748b;font-size:13px}
+    .hidden{display:none!important}.pill{display:inline-block;padding:4px 8px;border-radius:999px;background:#fff4db;color:#8a5b00;font-size:11px;font-weight:700}
+    @media(max-width:640px){.app{padding:14px}.form-grid{grid-template-columns:1fr}header{align-items:flex-start}h1{font-size:19px}}
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div><h1>Kelola Transaksi BCA</h1><p class="muted">CRUD transaksi melalui Supabase Edge Function</p></div>
+    <button class="btn primary" id="new-btn" type="button">+ Transaksi Baru</button>
+  </header>
+
+  <div class="status" role="status">Endpoint ini bersifat public tanpa JWT. Siapa pun yang mengetahui URL dapat mengelola seluruh data transaksi.</div>
+  <div id="notice" class="status hidden" role="status"></div>
+
+  <section class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px">
+      <h2 style="margin:0">Daftar Transaksi</h2>
+      <button class="btn secondary" id="refresh-btn" type="button">Muat Ulang</button>
+    </div>
+    <div id="list" class="table-wrap"><div class="empty">Memuat data...</div></div>
+  </section>
+
+  <section class="panel hidden" id="editor">
+    <h2 id="form-title">Transaksi Baru</h2>
+    <form id="transaction-form">
+      <div class="form-grid" id="form-fields"></div>
+      <div class="form-actions">
+        <button class="btn primary" type="submit" id="save-btn">Simpan</button>
+        <button class="btn ghost" type="button" id="cancel-btn">Batal</button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<script>
+const SUPABASE_URL = "https://mvwflakurihhakdrlteg.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_nGBEVnx4ZFHEe-ne3SzeOw_y3Lpt4nd";
+const FUNCTION_URL = SUPABASE_URL + "/functions/v1/bca-transactions-crud";
+
+const fields = [
+  ["source_bank","Bank Pengirim"],["source_name","Nama Pengirim"],["source_account","Rekening Pengirim"],
+  ["destination_bank","Bank Tujuan"],["destination_name","Nama Penerima"],["destination_account","Rekening Penerima"],
+  ["amount","Nominal Transfer","number"],["reference","Referensi"],["date","Tanggal Transaksi"],
+  ["status","Status Transaksi"],["verified","Terverifikasi","checkbox"],["order_number","Nomor Pesanan"],
+  ["order_date","Tanggal Pesanan"],["total_amount","Total Pembayaran","number"],
+  ["deadline_timestamp","Deadline Timestamp","number"],["deadline_label","Label Deadline"],
+  ["bank_name","Nama Bank Tujuan"],["bank_code","Kode Bank"],["account_number","Nomor Rekening Tujuan"],
+  ["account_holder","Nama Pemilik Rekening"],["status_payment","Status Pembayaran"]
+];
+
+let records = [];
+let editingId = null;
+const listEl = document.getElementById("list");
+const editor = document.getElementById("editor");
+const form = document.getElementById("transaction-form");
+const fieldsEl = document.getElementById("form-fields");
+const notice = document.getElementById("notice");
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[char]));
+}
+function showNotice(message, isError=false) {
+  notice.textContent = message;
+  notice.classList.remove("hidden","error");
+  if (isError) notice.classList.add("error");
+}
+function hideNotice(){ notice.classList.add("hidden"); }
+async function api(method, id=null, body=null) {
+  const url = new URL(FUNCTION_URL);
+  if (id) url.searchParams.set("id", id);
+  const response = await fetch(url, {
+    method,
+    headers: {
+      "Content-Type":"application/json",
+      "apikey":SUPABASE_PUBLISHABLE_KEY
+    },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error || result.message || "Request gagal ("+response.status+")");
+  return result;
+}
+function formatAmount(value) {
+  if (value === null || value === undefined || value === "") return "—";
+  return "Rp" + Number(value).toLocaleString("id-ID");
+}
+function renderList() {
+  if (!records.length) {
+    listEl.innerHTML = '<div class="empty">Belum ada transaksi. Tambahkan transaksi baru untuk memulai.</div>';
+    return;
+  }
+  listEl.innerHTML = `
+    <table><thead><tr><th>Nomor Pesanan</th><th>Penerima</th><th>Nominal</th><th>Status</th><th>Tanggal</th><th>Aksi</th></tr></thead>
+    <tbody>${records.map(row => `
+      <tr>
+        <td><strong>${escapeHTML(row.order_number || row.reference || row.id)}</strong></td>
+        <td>${escapeHTML(row.destination_name || row.account_holder || "—")}</td>
+        <td>${formatAmount(row.total_amount ?? row.amount)}</td>
+        <td><span class="pill">${escapeHTML(row.status_payment || row.status || "—")}</span></td>
+        <td>${escapeHTML(row.order_date || row.date || "—")}</td>
+        <td><div class="actions">
+          <button class="btn secondary" data-edit="${escapeHTML(row.id)}" type="button">Edit</button>
+          <button class="btn danger" data-delete="${escapeHTML(row.id)}" type="button">Hapus</button>
+        </div></td>
+      </tr>`).join("")}</tbody></table>`;
+}
+async function loadRecords() {
+  listEl.innerHTML = '<div class="empty">Memuat data...</div>';
+  try {
+    records = await api("GET");
+    renderList();
+    hideNotice();
+  } catch (error) {
+    listEl.innerHTML = '<div class="empty">Data gagal dimuat.</div>';
+    showNotice(error.message, true);
+  }
+}
+function buildForm() {
+  fieldsEl.innerHTML = fields.map(([name,label,type]) => {
+    if (type === "checkbox") return `
+      <div class="field"><label>${label}</label><label class="check"><input name="${name}" type="checkbox"> Ya</label></div>`;
+    return `
+      <div class="field"><label for="field-${name}">${label}</label>
+      <input id="field-${name}" name="${name}" type="${type || "text"}" ${type==="number" ? 'step="any"' : ""}></div>`;
+  }).join("");
+}
+function openEditor(record=null) {
+  editingId = record?.id || null;
+  form.reset();
+  fields.forEach(([name,,type]) => {
+    const input = form.elements.namedItem(name);
+    if (type === "checkbox") input.checked = Boolean(record?.[name]);
+    else input.value = record?.[name] ?? "";
+  });
+  document.getElementById("form-title").textContent = editingId ? "Edit Transaksi" : "Transaksi Baru";
+  document.getElementById("save-btn").textContent = editingId ? "Simpan Perubahan" : "Simpan";
+  editor.classList.remove("hidden");
+  editor.scrollIntoView({behavior:"smooth",block:"start"});
+}
+function closeEditor(){ editor.classList.add("hidden"); editingId=null; }
+function readForm() {
+  const data = {};
+  fields.forEach(([name,,type]) => {
+    const input = form.elements.namedItem(name);
+    if (type === "checkbox") data[name] = input.checked;
+    else if (input.value !== "") data[name] = type === "number" ? Number(input.value) : input.value;
+    else data[name] = null;
+  });
+  return data;
+}
+form.addEventListener("submit", async event => {
+  event.preventDefault();
+  const save = document.getElementById("save-btn");
+  save.disabled = true;
+  try {
+    const payload = readForm();
+    if (editingId) await api("PATCH", editingId, payload);
+    else await api("POST", null, payload);
+    closeEditor();
+    showNotice(editingId ? "Transaksi berhasil diperbarui." : "Transaksi berhasil ditambahkan.");
+    await loadRecords();
+  } catch (error) {
+    showNotice(error.message, true);
+  } finally {
+    save.disabled = false;
+  }
+});
+listEl.addEventListener("click", async event => {
+  const editButton = event.target.closest("[data-edit]");
+  const deleteButton = event.target.closest("[data-delete]");
+  if (editButton) {
+    const record = records.find(item => item.id === editButton.dataset.edit);
+    if (record) openEditor(record);
+  }
+  if (deleteButton) {
+    const id = deleteButton.dataset.delete;
+    if (!confirm("Hapus transaksi ini?")) return;
+    try {
+      await api("DELETE", id);
+      showNotice("Transaksi berhasil dihapus.");
+      await loadRecords();
+    } catch (error) { showNotice(error.message, true); }
+  }
+});
+document.getElementById("new-btn").addEventListener("click", () => openEditor());
+document.getElementById("refresh-btn").addEventListener("click", loadRecords);
+document.getElementById("cancel-btn").addEventListener("click", closeEditor);
+buildForm();
+loadRecords();
+</script>
+</body>
+</html>
