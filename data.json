@@ -1,0 +1,52 @@
+{
+  "transaction": {
+    "source_bank": "BCA",
+    "destination_bank": "BRI",
+    "amount": null,
+    "reference": null,
+    "date": null,
+    "status": "UNKNOWN",
+    "verified": false
+  },
+  "businessRules": {
+    "PENDING": {
+      "label": "Menunggu Konfirmasi",
+      "bg": "bg-warning-bg",
+      "text": "text-warning",
+      "allow_retry": false,
+      "allow_additional_payment": false
+    },
+    "SUCCESS": {
+      "label": "Berhasil",
+      "bg": "bg-success-bg",
+      "text": "text-success",
+      "requires_verified_confirmation": true
+    },
+    "FAILED": {
+      "label": "Gagal",
+      "bg": "bg-danger-bg",
+      "text": "text-danger",
+      "requires_verified_confirmation": true
+    },
+    "UNKNOWN": {
+      "label": "Belum Diketahui",
+      "bg": "bg-slate-100",
+      "text": "text-slate-700",
+      "requires_manual_verification": true
+    }
+  },
+  "timeline": [
+    {
+      "title": "Instruksi Transfer",
+      "desc": "Menunggu verifikasi instruksi transaksi."
+    },
+    {
+      "title": "Pemrosesan Antarbank",
+      "desc": "Menunggu konfirmasi sistem perbankan."
+    },
+    {
+      "title": "Konfirmasi Akhir",
+      "desc": "Menunggu hasil akhir transaksi."
+    }
+  ]
+}
