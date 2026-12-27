@@ -56,7 +56,7 @@
     "expiresAt": null,
     "status": "WAITING_PAYMENT",
     "destinationAccount": {
-      "bankName": null,
+      "bankName": "BRI",
       "bankLogo": null,
       "accountNumber": null,
       "accountHolder": null
