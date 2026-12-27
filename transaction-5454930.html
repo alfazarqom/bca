@@ -214,41 +214,73 @@
         EXPIRED: { label: 'Pembayaran Kedaluwarsa', bg: 'bg-slate-100', text: 'text-slate-700', border: 'border-slate-300', desc: 'Batas waktu pembayaran telah berakhir. Silakan buat pesanan baru atau hubungi CS.' },
       },
     };
+    const TRANSACTION_API = 'https://mvwflakurihhakdrlteg.supabase.co/functions/v1/bca-transactions-crud';
+
+    function applyTransactionRecord(data) {
+      appState.transaction = {
+        source_bank: data.source_bank,
+        source_name: data.source_name,
+        source_account: data.source_account,
+        destination_bank: data.destination_bank,
+        destination_name: data.destination_name,
+        destination_account: data.destination_account,
+        amount: data.amount,
+        reference: data.reference,
+        date: data.date,
+        status: data.status,
+        verified: data.verified,
+      };
+
+      appState.payment = {
+        ...appState.payment,
+        order_number: data.order_number,
+        order_date: data.order_date,
+        total_amount: data.total_amount,
+        deadline_timestamp: data.deadline_timestamp
+          ? Number(data.deadline_timestamp)
+          : (appState.payment.deadline_timestamp || Date.now() + 2 * 60 * 60 * 1000),
+        deadline_label: data.deadline_label,
+        bank_name: data.bank_name,
+        bank_code: data.bank_code,
+        account_number: data.account_number,
+        account_holder: data.account_holder,
+        status: data.status_payment,
+      };
+    }
+
+    async function fetchTransactionByReference() {
+      const params = new URLSearchParams(window.location.search);
+      const reference = (params.get('reference') || '').trim();
+      if (!reference) {
+        throw new Error('REFERENCE_REQUIRED');
+      }
+
+      const response = await fetch(`${TRANSACTION_API}?reference=${encodeURIComponent(reference)}`);
+      if (!response.ok) throw new Error('HTTP_' + response.status);
+      const data = await response.json();
+      if (!data) throw new Error('TRANSACTION_NOT_FOUND');
+      return data;
+    }
+
+    function renderTransactionLoadError(error) {
+      const message = error.message === 'REFERENCE_REQUIRED'
+        ? 'Parameter reference tidak ditemukan pada URL halaman.'
+        : error.message === 'TRANSACTION_NOT_FOUND'
+          ? 'Transaksi dengan reference tersebut tidak ditemukan.'
+          : 'Data transaksi tidak dapat dimuat. Periksa koneksi dan coba kembali.';
+      mainContent.innerHTML = `
+        <section class="bg-white border border-red-200 rounded-[16px] p-4 text-center">
+          <h2 class="font-semibold text-red-700">Data Transaksi Tidak Dapat Dimuat</h2>
+          <p class="text-[13px] text-slate-600 mt-2">${message}</p>
+          <button type="button" onclick="initializeApp()" class="mt-4 px-4 py-2 rounded-[10px] bg-primary text-white font-semibold">Coba Lagi</button>
+        </section>
+      `;
+    }
+
     async function initializeApp() {
       try {
-        const response = await fetch('./transaction-5454930.json');
-        if (!response.ok) throw new Error('HTTP ' + response.status);
-        const data = await response.json();
-
-        appState.transaction = {
-          source_bank: data.source_bank,
-          source_name: data.source_name,
-          source_account: data.source_account,
-          destination_bank: data.destination_bank,
-          destination_name: data.destination_name,
-          destination_account: data.destination_account,
-          amount: data.amount,
-          reference: data.reference,
-          date: data.date,
-          status: data.status,
-          verified: data.verified,
-        };
-        appState.payment = {
-          order_number: data.order_number,
-          order_date: data.order_date,
-          total_amount: data.total_amount,
-          deadline_timestamp: data.deadline_timestamp || (Date.now() + 2 * 60 * 60 * 1000),
-          deadline_label: data.deadline_label,
-          bank_name: data.bank_name,
-          bank_code: data.bank_code,
-          account_number: data.account_number,
-          account_holder: data.account_holder,
-          method_tab: 'mobile',
-          proof_data_url: null,
-          proof_file_name: '',
-          status: data.status_payment,
-        };
-
+        const data = await fetchTransactionByReference();
+        applyTransactionRecord(data);
         render();
         openModal({
           title: 'Konfirmasi Transfer',
@@ -264,13 +296,7 @@
           ],
         });
       } catch (error) {
-        mainContent.innerHTML = `
-          <section class="bg-white border border-red-200 rounded-[16px] p-4 text-center">
-            <h2 class="font-semibold text-red-700">Data Transaksi Tidak Dapat Dimuat</h2>
-            <p class="text-[13px] text-slate-600 mt-2">Periksa koneksi Anda dan coba muat ulang halaman.</p>
-            <button type="button" onclick="initializeApp()" class="mt-4 px-4 py-2 rounded-[10px] bg-primary text-white font-semibold">Coba Lagi</button>
-          </section>
-        `;
+        renderTransactionLoadError(error);
       }
     }
 
@@ -367,22 +393,38 @@
       }, 260);
     }
 
-    function handleRefreshStatus() {
+    async function handleRefreshStatus() {
       if (appState.isRefreshing) return;
       appState.isRefreshing = true;
       render();
-      setTimeout(() => {
-        appState.isRefreshing = false;
+
+      try {
+        const data = await fetchTransactionByReference();
+        applyTransactionRecord(data);
         const now = new Date();
-        appState.lastChecked = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' WIB';
+        appState.lastChecked = now.toLocaleTimeString('id-ID', {
+          hour: '2-digit', minute: '2-digit', second: '2-digit',
+        }) + ' WIB';
+        appState.isRefreshing = false;
         render();
         openModal({
-          title: 'Status Belum Berubah',
-          body: 'Tidak ada koneksi backend aktif. Status transaksi tetap Menunggu Konfirmasi. Silakan periksa melalui kanal resmi bank.',
+          title: 'Status Transaksi Diperbarui',
+          body: `Data transaksi berhasil diperbarui dari server. Status saat ini: ${appState.transaction.status || 'Belum diketahui'}.`,
+          iconType: 'info',
+          buttons: [{ label: 'Mengerti', primary: true }],
+        });
+      } catch (error) {
+        appState.isRefreshing = false;
+        render();
+        openModal({
+          title: 'Gagal Memeriksa Status',
+          body: error.message === 'TRANSACTION_NOT_FOUND'
+            ? 'Transaksi dengan reference tersebut tidak ditemukan.'
+            : 'Data transaksi belum dapat diperbarui. Silakan coba kembali.',
           iconType: 'warning',
           buttons: [{ label: 'Mengerti', primary: true }],
         });
-      }, 900);
+      }
     }
 
     function handleContactBank() {
@@ -952,7 +994,7 @@
     document.getElementById('btn-demo-info').addEventListener('click', () => {
       openModal({
         title: 'Informasi Aplikasi',
-        body: 'Aplikasi ini tidak memiliki koneksi backend aktif dan tidak menampilkan bukti transfer atau konfirmasi bank palsu. Pastikan status transaksi diperiksa melalui kanal resmi bank.',
+        body: 'Informasi transaksi dan status terbaru dimuat dari server berdasarkan reference transaksi pada URL halaman.',
         iconType: 'info',
         buttons: [{ label: 'Mengerti', primary: true }],
       });
@@ -986,7 +1028,7 @@
       }
     });
 
-    // Initial data load from the flat transaction JSON.
+    // Initial data load using the transaction reference in the URL.
     initializeApp();
   </script>
 </body>
